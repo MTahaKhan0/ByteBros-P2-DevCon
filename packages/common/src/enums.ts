@@ -69,3 +69,11 @@ export enum TenantTier {
   PREMIUM = 'PREMIUM',
   ENTERPRISE = 'ENTERPRISE',
 }
+
+/** System-level user role for RBAC (mirrors Prisma UserRole enum) */
+export enum UserRole {
+  HOSPITAL_ADMIN = 'HOSPITAL_ADMIN',
+  OR_MANAGER = 'OR_MANAGER',
+  SURGEON = 'SURGEON',
+  NURSE = 'NURSE',
+}

@@ -12,6 +12,7 @@ export {
   NotificationChannel,
   NotificationPriority,
   TenantTier,
+  UserRole,
 } from './enums';
 
 // Types
