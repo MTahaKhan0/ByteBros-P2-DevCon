@@ -1,0 +1,240 @@
+// ──────────────────────────────────────────────
+// Prisma Schema — Hospital OR Scheduler
+// ──────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Multi-Tenancy ──
+
+model Tenant {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  tier      TenantTier @default(FREE)
+  settings  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  users          User[]
+  operatingRooms OperatingRoom[]
+  staff          Staff[]
+  patients       Patient[]
+  surgeries      Surgery[]
+  equipment      Equipment[]
+
+  @@map("tenants")
+}
+
+enum TenantTier {
+  FREE
+  STANDARD
+  PREMIUM
+  ENTERPRISE
+}
+
+// ── Authentication ──
+
+model User {
+  id             String   @id @default(uuid())
+  tenantId       String   @map("tenant_id")
+  email          String   @unique
+  name           String
+  role           UserRole @default(SCHEDULER)
+  passwordHash   String?  @map("password_hash")
+  refreshToken   String?  @map("refresh_token")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  tenant         Tenant @relation(fields: [tenantId], references: [id])
+  webauthnDevices WebAuthnDevice[]
+
+  @@index([tenantId])
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  SCHEDULER
+  SURGEON
+  NURSE
+  VIEWER
+}
+
+model WebAuthnDevice {
+  id                  String   @id @default(uuid())
+  userId              String   @map("user_id")
+  credentialId        String   @unique @map("credential_id")
+  credentialPublicKey  Bytes   @map("credential_public_key")
+  counter             Int      @default(0)
+  transports          String[] @default([])
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("webauthn_devices")
+}
+
+// ── Resources ──
+
+model OperatingRoom {
+  id           String     @id @default(uuid())
+  tenantId     String     @map("tenant_id")
+  name         String
+  roomNumber   String     @map("room_number")
+  status       RoomStatus @default(AVAILABLE)
+  capabilities String[]   @default([])
+  equipmentIds String[]   @default([]) @map("equipment_ids")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id])
+  surgeries Surgery[]
+
+  @@unique([tenantId, roomNumber])
+  @@map("operating_rooms")
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  CLEANING
+  MAINTENANCE
+  OUT_OF_SERVICE
+}
+
+// ── Staff ──
+
+model Staff {
+  id                  String    @id @default(uuid())
+  tenantId            String    @map("tenant_id")
+  name                String
+  role                StaffRole
+  specializations     String[]  @default([])
+  availabilitySchedule Json     @default("[]") @map("availability_schedule")
+  maxDailyHours       Float     @default(12) @map("max_daily_hours")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  tenant             Tenant    @relation(fields: [tenantId], references: [id])
+  surgeriesAsSurgeon Surgery[] @relation("SurgeonSurgeries")
+  surgeriesAsAnesthesiologist Surgery[] @relation("AnesthesiologistSurgeries")
+
+  @@index([tenantId, role])
+  @@map("staff")
+}
+
+enum StaffRole {
+  SURGEON
+  ANESTHESIOLOGIST
+  NURSE
+  TECHNICIAN
+  RESIDENT
+}
+
+// ── Patients ──
+
+model Patient {
+  id           String   @id @default(uuid())
+  tenantId     String   @map("tenant_id")
+  mrn          String   @map("mrn")
+  name         String
+  dateOfBirth  DateTime @map("date_of_birth")
+  age          Int
+  bmi          Float
+  riskFactors  String[] @default([])
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  surgeries Surgery[]
+
+  @@unique([tenantId, mrn])
+  @@map("patients")
+}
+
+// ── Surgeries ──
+
+model Surgery {
+  id                         String        @id @default(uuid())
+  tenantId                   String        @map("tenant_id")
+  patientId                  String        @map("patient_id")
+  surgeonId                  String        @map("surgeon_id")
+  anesthesiologistId         String?       @map("anesthesiologist_id")
+  operatingRoomId            String?       @map("operating_room_id")
+  surgeryType                String        @map("surgery_type")
+  priority                   SurgeryPriority @default(ELECTIVE)
+  status                     SurgeryStatus @default(REQUESTED)
+  estimatedDurationMinutes   Int           @map("estimated_duration_minutes")
+  mlPredictedDurationMinutes Int?          @map("ml_predicted_duration_minutes")
+  mlConfidenceLow            Float?        @map("ml_confidence_low")
+  mlConfidenceHigh           Float?        @map("ml_confidence_high")
+  scheduledStart             DateTime?     @map("scheduled_start")
+  scheduledEnd               DateTime?     @map("scheduled_end")
+  actualStart                DateTime?     @map("actual_start")
+  actualEnd                  DateTime?     @map("actual_end")
+  requiredEquipment          String[]      @default([]) @map("required_equipment")
+  notes                      String        @default("")
+  createdAt                  DateTime      @default(now()) @map("created_at")
+  updatedAt                  DateTime      @updatedAt @map("updated_at")
+
+  tenant            Tenant         @relation(fields: [tenantId], references: [id])
+  patient           Patient        @relation(fields: [patientId], references: [id])
+  surgeon           Staff          @relation("SurgeonSurgeries", fields: [surgeonId], references: [id])
+  anesthesiologist  Staff?         @relation("AnesthesiologistSurgeries", fields: [anesthesiologistId], references: [id])
+  operatingRoom     OperatingRoom? @relation(fields: [operatingRoomId], references: [id])
+
+  @@index([tenantId, status])
+  @@index([tenantId, scheduledStart])
+  @@index([surgeonId])
+  @@map("surgeries")
+}
+
+enum SurgeryPriority {
+  EMERGENCY
+  URGENT
+  ELECTIVE
+}
+
+enum SurgeryStatus {
+  REQUESTED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  POSTPONED
+}
+
+// ── Equipment ──
+
+model Equipment {
+  id                       String          @id @default(uuid())
+  tenantId                 String          @map("tenant_id")
+  name                     String
+  type                     String
+  status                   EquipmentStatus @default(AVAILABLE)
+  sterilizationTimeMinutes Int             @default(30) @map("sterilization_time_minutes")
+  lastMaintenanceDate      DateTime?       @map("last_maintenance_date")
+  createdAt                DateTime        @default(now()) @map("created_at")
+  updatedAt                DateTime        @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, status])
+  @@map("equipment")
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  IN_USE
+  STERILIZING
+  MAINTENANCE
+  RETIRED
+}

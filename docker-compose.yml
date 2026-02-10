@@ -1,0 +1,97 @@
+# ──────────────────────────────────────────────
+# Docker Compose — ByteBros OR Scheduler
+# ──────────────────────────────────────────────
+# Services: PostgreSQL, Redis, API, ML Engine
+# Usage:
+#   docker compose up -d          # Start all services
+#   docker compose logs -f api    # Follow API logs
+#   docker compose down           # Stop all services
+# ──────────────────────────────────────────────
+
+version: "3.9"
+
+services:
+  # ── PostgreSQL Database ──
+  postgres:
+    build:
+      context: .
+      dockerfile: docker/db.Dockerfile
+    container_name: bytebros-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bytebros}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bytebros_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-or_scheduler}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bytebros}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis (Real-time Notifications & Caching) ──
+  redis:
+    image: redis:7-alpine
+    container_name: bytebros-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+
+  # ── NestJS API ──
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    container_name: bytebros-api
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-4000}:4000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-3600}
+      API_PORT: 4000
+      ML_ENGINE_URL: http://ml-engine:8000
+      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-ByteBros-OR-Scheduler}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
+      WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:-http://localhost:3000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ── ML Engine (FastAPI) ──
+  ml-engine:
+    build:
+      context: .
+      dockerfile: docker/ml-engine.Dockerfile
+    container_name: bytebros-ml-engine
+    restart: unless-stopped
+    ports:
+      - "${ML_ENGINE_PORT:-8000}:8000"
+    environment:
+      ML_ENGINE_PORT: 8000
+      ML_ENGINE_MODEL_PATH: /app/models/
+    volumes:
+      - ml_models:/app/models
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  ml_models:
+    driver: local

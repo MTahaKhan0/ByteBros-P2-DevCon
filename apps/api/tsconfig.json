@@ -1,0 +1,25 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "outDir": "./dist",
+    "target": "ES2021",
+    "lib": ["ES2021"],
+    "types": ["node"],
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "baseUrl": ".",
+    "paths": {
+      "@prisma/client": ["../../node_modules/.prisma/client"],
+      "@prisma/client/*": ["../../node_modules/.prisma/client/*"],
+      "@bytebros/common": ["../../packages/common/src"],
+      "@bytebros/common/*": ["../../packages/common/src/*"]
+    }
+  },
+  "include": ["src/**/*", "prisma/**/*"],
+  "exclude": ["node_modules", "dist", "test"]
+}

@@ -1,0 +1,37 @@
+{
+  "name": "bytebros-p2-devcon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ByteBros-P2-DevCon: Hospital OR Scheduler — A multi-tenant operating room scheduling platform with ML-powered duration prediction",
+  "license": "MIT",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
+    "db:generate": "turbo run db:generate --filter=@bytebros/api",
+    "db:migrate": "turbo run db:migrate --filter=@bytebros/api",
+    "db:seed": "turbo run db:seed --filter=@bytebros/api",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:build": "docker compose build",
+    "clean": "turbo run clean && rm -rf node_modules"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0",
+    "prettier": "^3.4.0",
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "packageManager": "npm@10.8.0",
+  "turbo": {}
+}

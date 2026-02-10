@@ -1,0 +1,43 @@
+# Environment
+node_modules/
+dist/
+.next/
+.turbo/
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# IDE
+.vscode/
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+
+# Build
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Docker
+docker/postgres-data/
+
+# ML
+apps/ml-engine/models/*.pkl
+apps/ml-engine/models/*.joblib
+apps/ml-engine/data/raw/
+
+# OS
+.DS_Store
+Thumbs.db

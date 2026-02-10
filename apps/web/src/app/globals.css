@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground-rgb: 15, 23, 42;
+  --background-rgb: 248, 250, 252;
+}
+
+body {
+  color: rgb(var(--foreground-rgb));
+  background: rgb(var(--background-rgb));
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* FullCalendar custom styles */
+.fc {
+  --fc-border-color: #e2e8f0;
+  --fc-today-bg-color: #eff6ff;
+}
+
+.fc .fc-timegrid-slot {
+  height: 3rem;
+}
+
+/* Priority badge colors */
+.priority-emergency { @apply bg-red-100 text-red-800 border-red-200; }
+.priority-urgent { @apply bg-amber-100 text-amber-800 border-amber-200; }
+.priority-elective { @apply bg-emerald-100 text-emerald-800 border-emerald-200; }
