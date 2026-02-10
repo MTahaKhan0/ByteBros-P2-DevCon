@@ -39,7 +39,7 @@ async function main() {
       hospitalId: hospital.id,
       email: 'admin@general-hospital.dev',
       name: 'Admin User',
-      role: 'ADMIN',
+      role: 'HOSPITAL_ADMIN',
     },
   });
   console.log(`✅ Admin user created: ${admin.email}`);

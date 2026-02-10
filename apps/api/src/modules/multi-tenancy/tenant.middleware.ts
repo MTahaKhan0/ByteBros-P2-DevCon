@@ -24,9 +24,9 @@ export class TenantMiddleware implements NestMiddleware {
       (req as any).user?.hospitalId;
 
     if (!hospitalId) {
-      // Allow public routes (auth, health) without tenant
-      const publicPaths = ['/api/v1/auth', '/api/v1/health', '/api/docs'];
-      const isPublic = publicPaths.some((p) => req.path.startsWith(p));
+      // Allow public routes (auth, health, docs) without tenant
+      const publicPaths = ['/api/v1/auth', '/api/v1/health', '/api/docs', '/auth', '/health'];
+      const isPublic = publicPaths.some((p) => req.path.startsWith(p) || req.originalUrl.startsWith(p));
       if (isPublic) return next();
 
       throw new UnauthorizedException('Hospital ID is required');

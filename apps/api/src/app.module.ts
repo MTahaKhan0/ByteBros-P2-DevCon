@@ -7,12 +7,13 @@ import { SurgeryManagementModule } from './modules/surgery-management/surgery-ma
 import { SchedulerModule } from './modules/scheduler/scheduler.module';
 import { EquipmentModule } from './modules/equipment/equipment.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { OperatingRoomsModule } from './modules/operating-rooms/operating-rooms.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '../../.env',
+      envFilePath: ['.env', '../../.env'],
     }),
     PrismaModule,
     AuthModule,
@@ -21,6 +22,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     SchedulerModule,
     EquipmentModule,
     NotificationsModule,
+    OperatingRoomsModule,
   ],
 })
 export class AppModule {}

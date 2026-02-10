@@ -32,7 +32,7 @@ async function bootstrap() {
     .setDescription('Hospital Operating Room Scheduling Platform')
     .setVersion('1.0')
     .addBearerAuth()
-    .addApiKey({ type: 'apiKey', name: 'x-tenant-id', in: 'header' }, 'tenant-id')
+    .addApiKey({ type: 'apiKey', name: 'x-hospital-id', in: 'header' }, 'hospital-id')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

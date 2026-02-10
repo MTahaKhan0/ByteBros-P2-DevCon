@@ -39,11 +39,10 @@ enum HospitalTier {
 }
 
 enum UserRole {
-  ADMIN
-  SCHEDULER
+  HOSPITAL_ADMIN
+  OR_MANAGER
   SURGEON
   NURSE
-  VIEWER
 }
 
 enum RoomType {
@@ -151,7 +150,7 @@ model User {
   hospitalId   String   @map("hospital_id")
   email        String   @unique
   name         String
-  role         UserRole @default(SCHEDULER)
+  role         UserRole @default(NURSE)
   passwordHash String?  @map("password_hash")
   refreshToken String?  @map("refresh_token")
   isActive     Boolean  @default(true) @map("is_active")
@@ -174,12 +173,37 @@ model WebAuthnDevice {
   credentialPublicKey Bytes   @map("credential_public_key")
   counter            Int      @default(0)
   transports         String[] @default([])
+  deviceName         String   @default("Unknown Device") @map("device_name")
+  lastUsedAt         DateTime? @map("last_used_at")
   createdAt          DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("webauthn_devices")
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  AUDIT LOG
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  hospitalId   String?  @map("hospital_id")
+  userId       String?  @map("user_id")
+  action       String   // e.g. "WEBAUTHN_REGISTER", "LOGIN_SUCCESS", "LOGIN_FAILURE"
+  resource     String   @default("") // e.g. "auth", "surgery", "equipment"
+  resourceId   String?  @map("resource_id")
+  ipAddress    String?  @map("ip_address")
+  userAgent    String?  @map("user_agent")
+  metadata     Json     @default("{}")
+  success      Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([hospitalId, createdAt])
+  @@index([userId, createdAt])
+  @@index([action])
+  @@map("audit_logs")
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
