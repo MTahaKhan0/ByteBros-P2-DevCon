@@ -2,9 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Light Mode ── */
 :root {
   --foreground-rgb: 15, 23, 42;
   --background-rgb: 248, 250, 252;
+  --gantt-sidebar-w: 220px;
+  --gantt-hour-w: 180px;
+  --gantt-row-h: 88px;
+  --gantt-header-h: 52px;
+  --gantt-grid-line: rgba(226, 232, 240, 0.7);
+  --gantt-grid-half: rgba(226, 232, 240, 0.35);
+  --gantt-surface: #ffffff;
+  --gantt-surface-alt: #f8fafc;
+  --gantt-border: #e2e8f0;
+  --gantt-text: #0f172a;
+  --gantt-text-muted: #64748b;
+  --gantt-now: #ef4444;
+}
+
+/* ── Dark Mode ── */
+.dark {
+  --foreground-rgb: 248, 250, 252;
+  --background-rgb: 15, 23, 42;
+  --gantt-grid-line: rgba(51, 65, 85, 0.7);
+  --gantt-grid-half: rgba(51, 65, 85, 0.35);
+  --gantt-surface: #1e293b;
+  --gantt-surface-alt: #0f172a;
+  --gantt-border: #334155;
+  --gantt-text: #f1f5f9;
+  --gantt-text-muted: #94a3b8;
+  --gantt-now: #f87171;
 }
 
 body {
@@ -13,17 +40,57 @@ body {
   font-family: 'Inter', system-ui, sans-serif;
 }
 
-/* FullCalendar custom styles */
+/* ── FullCalendar (legacy compat) ── */
 .fc {
   --fc-border-color: #e2e8f0;
   --fc-today-bg-color: #eff6ff;
 }
-
 .fc .fc-timegrid-slot {
   height: 3rem;
 }
 
-/* Priority badge colors */
+/* ── Priority badge colors ── */
 .priority-emergency { @apply bg-red-100 text-red-800 border-red-200; }
 .priority-urgent { @apply bg-amber-100 text-amber-800 border-amber-200; }
 .priority-elective { @apply bg-emerald-100 text-emerald-800 border-emerald-200; }
+
+/* ── Gantt Scrollbar ── */
+.gantt-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+.gantt-scroll::-webkit-scrollbar-track {
+  background: var(--gantt-surface-alt);
+  border-radius: 4px;
+}
+.gantt-scroll::-webkit-scrollbar-thumb {
+  background: var(--gantt-border);
+  border-radius: 4px;
+}
+.gantt-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--gantt-text-muted);
+}
+
+/* ── Gantt Grid Lines ── */
+.gantt-grid-bg {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      var(--gantt-grid-line) 0px,
+      var(--gantt-grid-line) 1px,
+      transparent 1px,
+      transparent calc(var(--gantt-hour-w) / 2),
+      var(--gantt-grid-half) calc(var(--gantt-hour-w) / 2),
+      var(--gantt-grid-half) calc(var(--gantt-hour-w) / 2 + 1px),
+      transparent calc(var(--gantt-hour-w) / 2 + 1px),
+      transparent var(--gantt-hour-w)
+    );
+  background-size: var(--gantt-hour-w) 100%;
+}
+
+/* ── Gantt Row Stripes ── */
+.gantt-row-even {
+  background-color: var(--gantt-surface);
+}
+.gantt-row-odd {
+  background-color: var(--gantt-surface-alt);
+}
