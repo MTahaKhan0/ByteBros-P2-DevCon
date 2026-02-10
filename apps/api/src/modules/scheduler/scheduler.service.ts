@@ -21,23 +21,26 @@ export class SchedulerService {
    *   4. Score remaining candidates by soft constraints.
    *   5. Assign the highest-scoring slot.
    */
-  async scheduleSurgery(tenantId: string, surgeryId: string) {
-    this.logger.log(`Scheduling surgery ${surgeryId} for tenant ${tenantId}`);
+  async scheduleSurgery(hospitalId: string, surgeryId: string) {
+    this.logger.log(`Scheduling surgery ${surgeryId} for hospital ${hospitalId}`);
 
-    const surgery = await this.prisma.surgery.findFirstOrThrow({
-      where: { id: surgeryId, tenantId },
-      include: { patient: true, surgeon: true },
+    const surgery = await this.prisma.surgeryRequest.findFirstOrThrow({
+      where: { id: surgeryId, hospitalId },
+      include: { patient: true, surgeon: true, equipmentRequirements: { include: { equipment: true } } },
     });
 
-    const rooms = await this.prisma.operatingRoom.findMany({
-      where: { tenantId, status: 'AVAILABLE' },
-    });
+    // Fetch rooms matching required type (if specified)
+    const roomWhere: any = { hospitalId, isAvailable: true, status: 'AVAILABLE' };
+    if (surgery.requiredRoomType) {
+      roomWhere.type = surgery.requiredRoomType;
+    }
+    const rooms = await this.prisma.operatingRoom.findMany({ where: roomWhere });
 
-    const existingSchedule = await this.prisma.surgery.findMany({
+    const existingSchedule = await this.prisma.surgeryRequest.findMany({
       where: {
-        tenantId,
+        hospitalId,
         status: { in: ['SCHEDULED', 'IN_PROGRESS'] },
-        scheduledStart: { not: null },
+        startTime: { not: null },
       },
     });
 
@@ -56,34 +59,34 @@ export class SchedulerService {
   /**
    * Generate the daily schedule for a given date.
    */
-  async getDailySchedule(tenantId: string, date: string) {
+  async getDailySchedule(hospitalId: string, date: string) {
     const startOfDay = new Date(`${date}T00:00:00Z`);
     const endOfDay = new Date(`${date}T23:59:59Z`);
 
-    const surgeries = await this.prisma.surgery.findMany({
+    const surgeries = await this.prisma.surgeryRequest.findMany({
       where: {
-        tenantId,
-        scheduledStart: { gte: startOfDay, lte: endOfDay },
+        hospitalId,
+        startTime: { gte: startOfDay, lte: endOfDay },
         status: { in: ['SCHEDULED', 'IN_PROGRESS'] },
       },
       include: { patient: true, surgeon: true, operatingRoom: true },
-      orderBy: { scheduledStart: 'asc' },
+      orderBy: { startTime: 'asc' },
     });
 
     return {
       date,
-      tenantId,
+      hospitalId,
       totalSurgeries: surgeries.length,
       surgeries,
     };
   }
 
   /**
-   * Auto-schedule all REQUESTED surgeries for a tenant.
+   * Auto-schedule all PENDING surgery requests for a hospital.
    */
-  async autoSchedule(tenantId: string) {
-    const unscheduled = await this.prisma.surgery.findMany({
-      where: { tenantId, status: 'REQUESTED' },
+  async autoSchedule(hospitalId: string) {
+    const unscheduled = await this.prisma.surgeryRequest.findMany({
+      where: { hospitalId, status: 'PENDING' },
       orderBy: [
         { priority: 'asc' }, // EMERGENCY first
         { createdAt: 'asc' },
@@ -94,7 +97,7 @@ export class SchedulerService {
 
     const results = [];
     for (const surgery of unscheduled) {
-      const result = await this.scheduleSurgery(tenantId, surgery.id);
+      const result = await this.scheduleSurgery(hospitalId, surgery.id);
       results.push(result);
     }
 

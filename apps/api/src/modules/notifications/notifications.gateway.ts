@@ -37,19 +37,19 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
-  @SubscribeMessage('join-tenant')
-  handleJoinTenant(
+  @SubscribeMessage('join-hospital')
+  handleJoinHospital(
     @ConnectedSocket() client: Socket,
-    @MessageBody() data: { tenantId: string },
+    @MessageBody() data: { hospitalId: string },
   ) {
-    client.join(`tenant:${data.tenantId}`);
-    this.logger.log(`Client ${client.id} joined tenant ${data.tenantId}`);
+    client.join(`hospital:${data.hospitalId}`);
+    this.logger.log(`Client ${client.id} joined hospital ${data.hospitalId}`);
   }
 
   /**
-   * Emit a notification to all clients in a tenant room.
+   * Emit a notification to all clients in a hospital room.
    */
-  emitToTenant(tenantId: string, event: string, data: unknown) {
-    this.server.to(`tenant:${tenantId}`).emit(event, data);
+  emitToHospital(hospitalId: string, event: string, data: unknown) {
+    this.server.to(`hospital:${hospitalId}`).emit(event, data);
   }
 }

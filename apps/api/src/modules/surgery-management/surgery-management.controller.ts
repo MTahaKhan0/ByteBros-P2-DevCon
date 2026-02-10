@@ -10,17 +10,17 @@ export class SurgeryManagementController {
 
   @Post()
   async create(@Request() req: any, @Body() body: any) {
-    return this.surgeryService.create(req.tenantId, body);
+    return this.surgeryService.create(req.hospitalId, body);
   }
 
   @Get()
   async findAll(@Request() req: any, @Query() query: any) {
-    return this.surgeryService.findAll(req.tenantId, query);
+    return this.surgeryService.findAll(req.hospitalId, query);
   }
 
   @Get(':id')
   async findOne(@Request() req: any, @Param('id') id: string) {
-    return this.surgeryService.findById(req.tenantId, id);
+    return this.surgeryService.findById(req.hospitalId, id);
   }
 
   @Patch(':id/status')
@@ -29,7 +29,7 @@ export class SurgeryManagementController {
     @Param('id') id: string,
     @Body() body: { status: string },
   ) {
-    return this.surgeryService.updateStatus(req.tenantId, id, body.status);
+    return this.surgeryService.updateStatus(req.hospitalId, id, body.status);
   }
 
   @Patch(':id/cancel')
@@ -38,6 +38,6 @@ export class SurgeryManagementController {
     @Param('id') id: string,
     @Body() body: { reason: string },
   ) {
-    return this.surgeryService.cancel(req.tenantId, id, body.reason);
+    return this.surgeryService.cancel(req.hospitalId, id, body.reason);
   }
 }

@@ -10,25 +10,25 @@ export class EquipmentController {
 
   @Get()
   async findAll(@Request() req: any) {
-    return this.equipmentService.findAll(req.tenantId);
+    return this.equipmentService.findAll(req.hospitalId);
   }
 
   @Get('available')
   async findAvailable(@Request() req: any) {
-    return this.equipmentService.findAvailable(req.tenantId);
+    return this.equipmentService.findAvailable(req.hospitalId);
   }
 
   @Post()
   async create(@Request() req: any, @Body() body: any) {
-    return this.equipmentService.create(req.tenantId, body);
+    return this.equipmentService.create(req.hospitalId, body);
   }
 
-  @Patch(':id/status')
-  async updateStatus(
+  @Patch(':id/sterilization-status')
+  async updateSterilizationStatus(
     @Request() req: any,
     @Param('id') id: string,
     @Body() body: { status: string },
   ) {
-    return this.equipmentService.updateStatus(req.tenantId, id, body.status);
+    return this.equipmentService.updateSterilizationStatus(req.hospitalId, id, body.status);
   }
 }

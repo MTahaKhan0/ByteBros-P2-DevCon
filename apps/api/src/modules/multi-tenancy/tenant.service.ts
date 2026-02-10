@@ -6,21 +6,20 @@ export class TenantService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findById(id: string) {
-    return this.prisma.tenant.findUniqueOrThrow({ where: { id } });
+    return this.prisma.hospital.findUniqueOrThrow({ where: { id } });
   }
 
   async findBySlug(slug: string) {
-    return this.prisma.tenant.findUniqueOrThrow({ where: { slug } });
+    return this.prisma.hospital.findUniqueOrThrow({ where: { slug } });
   }
 
   async create(data: { name: string; slug: string; tier?: string }) {
-    return this.prisma.tenant.create({
+    return this.prisma.hospital.create({
       data: {
         name: data.name,
         slug: data.slug,
         tier: (data.tier as any) || 'FREE',
         settings: {
-          timezone: 'UTC',
           operatingHoursStart: '07:00',
           operatingHoursEnd: '19:00',
           cleaningBufferMinutes: 30,
@@ -31,9 +30,9 @@ export class TenantService {
     });
   }
 
-  async updateSettings(tenantId: string, settings: Record<string, unknown>) {
-    return this.prisma.tenant.update({
-      where: { id: tenantId },
+  async updateSettings(hospitalId: string, settings: Record<string, unknown>) {
+    return this.prisma.hospital.update({
+      where: { id: hospitalId },
       data: { settings: settings as any },
     });
   }

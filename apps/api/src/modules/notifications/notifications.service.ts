@@ -22,18 +22,18 @@ export class NotificationsService {
   }
 
   /**
-   * Broadcast a notification to all users in a tenant.
+   * Broadcast a notification to all users in a hospital.
    */
-  async broadcast(tenantId: string, notification: Pick<ScheduleNotification, 'type' | 'title' | 'body' | 'data'>) {
-    this.logger.log(`Broadcast → tenant ${tenantId}: ${notification.title}`);
-    // TODO: Fetch all users in tenant, send to each, publish to Redis channel
+  async broadcast(hospitalId: string, notification: Pick<ScheduleNotification, 'type' | 'title' | 'body' | 'data'>) {
+    this.logger.log(`Broadcast → hospital ${hospitalId}: ${notification.title}`);
+    // TODO: Fetch all users in hospital, send to each, publish to Redis channel
   }
 
   /**
    * Send schedule conflict alert.
    */
-  async sendConflictAlert(tenantId: string, surgeryId: string, conflictDetails: string) {
-    await this.broadcast(tenantId, {
+  async sendConflictAlert(hospitalId: string, surgeryId: string, conflictDetails: string) {
+    await this.broadcast(hospitalId, {
       type: 'CONFLICT',
       title: 'Schedule Conflict Detected',
       body: conflictDetails,
@@ -44,8 +44,8 @@ export class NotificationsService {
   /**
    * Send emergency surgery notification.
    */
-  async sendEmergencyAlert(tenantId: string, surgeryId: string) {
-    await this.broadcast(tenantId, {
+  async sendEmergencyAlert(hospitalId: string, surgeryId: string) {
+    await this.broadcast(hospitalId, {
       type: 'EMERGENCY',
       title: 'Emergency Surgery Incoming',
       body: 'An emergency surgery has been added to the schedule.',

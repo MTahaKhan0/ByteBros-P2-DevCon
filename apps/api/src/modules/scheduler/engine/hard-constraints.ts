@@ -74,15 +74,16 @@ const operatingHours: HardConstraint = {
   },
 };
 
-/** Required equipment must be available */
+/** Required equipment must be available and sterilized */
 const equipmentAvailability: HardConstraint = {
   id: 'hard-equipment-availability',
   name: 'Equipment Availability',
-  description: 'All required equipment must be available and sterile',
+  description: 'All required equipment must be available, sterile, and within the sterilization window',
 
   evaluate(context: SchedulingContext): ConstraintResult {
     const { requiredEquipment } = context;
 
+    // Check availability
     const unavailable = requiredEquipment.filter(
       (eq) => eq.status !== 'AVAILABLE',
     );
@@ -95,18 +96,88 @@ const equipmentAvailability: HardConstraint = {
       };
     }
 
+    // Check sterilization — 3-hour window rule
+    const unsterile = requiredEquipment.filter((eq) => {
+      if ((eq as any).sterilizationStatus !== 'STERILE') return true;
+      if (!(eq as any).lastSterilizedAt) return true;
+      const hoursSince = (Date.now() - new Date((eq as any).lastSterilizedAt).getTime()) / (1000 * 60 * 60);
+      return hoursSince > 3;
+    });
+
+    if (unsterile.length > 0) {
+      return {
+        satisfied: false,
+        reason: `Equipment not sterile or outside 3-hr window: ${unsterile.map((e) => e.name).join(', ')}`,
+        code: 'EQUIPMENT_NOT_STERILE',
+      };
+    }
+
     return { satisfied: true };
   },
 };
 
-/** Room must have required capabilities for the surgery type */
+/** Room must have required capabilities and matching type for the surgery */
 const roomCapability: HardConstraint = {
   id: 'hard-room-capability',
   name: 'Room Capability',
-  description: 'Operating room must support the required surgery type capabilities',
+  description: 'Operating room type must match the required surgery type',
 
   evaluate(context: SchedulingContext): ConstraintResult {
-    // TODO: Match surgery.surgeryType against room.capabilities
+    const { surgery, room } = context;
+    const requiredType = (surgery as any).requiredRoomType;
+
+    // If no specific room type is required, any room is valid
+    if (!requiredType) return { satisfied: true };
+
+    if ((room as any).type && (room as any).type !== requiredType) {
+      return {
+        satisfied: false,
+        reason: `Room ${room.name} is type '${(room as any).type}' but surgery requires '${requiredType}'`,
+        code: 'ROOM_TYPE_MISMATCH',
+      };
+    }
+
+    return { satisfied: true };
+  },
+};
+
+/** Surgeon must not exceed 12 hours of work in a 24-hour period */
+const staffWorkloadLimit: HardConstraint = {
+  id: 'hard-staff-workload-limit',
+  name: 'Staff 12-Hour Workload Limit',
+  description: 'Ensures surgeon does not exceed 12 hours of work per 24-hour period',
+
+  evaluate(context: SchedulingContext): ConstraintResult {
+    const { surgery, proposedSlot, existingSchedule, assignedStaff } = context;
+    const surgeonId = surgery.surgeonId;
+    const proposedDate = proposedSlot.start.toISOString().split('T')[0];
+    const surgeryDurationHours = surgery.estimatedDurationMinutes / 60;
+
+    // Sum hours already scheduled for this surgeon on the same day
+    const dailyScheduledHours = existingSchedule
+      .filter(
+        (slot) =>
+          (slot as any).surgeonId === surgeonId &&
+          slot.startTime &&
+          new Date(slot.startTime).toISOString().split('T')[0] === proposedDate,
+      )
+      .reduce((total, slot) => {
+        const start = new Date(slot.startTime!).getTime();
+        const end = new Date(slot.endTime!).getTime();
+        return total + (end - start) / (1000 * 60 * 60);
+      }, 0);
+
+    const totalHours = dailyScheduledHours + surgeryDurationHours;
+    const maxHours = assignedStaff.find((s) => s.id === surgeonId)?.maxDailyHours ?? 12;
+
+    if (totalHours > maxHours) {
+      return {
+        satisfied: false,
+        reason: `Surgeon would have ${totalHours.toFixed(1)}h scheduled (limit: ${maxHours}h)`,
+        code: 'STAFF_WORKLOAD_EXCEEDED',
+      };
+    }
+
     return { satisfied: true };
   },
 };
@@ -120,6 +191,7 @@ export class HardConstraintsProvider {
       operatingHours,
       equipmentAvailability,
       roomCapability,
+      staffWorkloadLimit,
     ];
   }
 }

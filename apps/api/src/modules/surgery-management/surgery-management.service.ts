@@ -5,33 +5,35 @@ import { PrismaService } from '../../prisma/prisma.service';
 export class SurgeryManagementService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(tenantId: string, data: {
+  async create(hospitalId: string, data: {
     patientId: string;
     surgeonId: string;
     anesthesiologistId?: string;
-    surgeryType: string;
+    procedureType: string;
+    requiredRoomType?: string;
+    complexity?: number;
     priority?: string;
     estimatedDurationMinutes: number;
-    requiredEquipment?: string[];
     notes?: string;
   }) {
-    return this.prisma.surgery.create({
+    return this.prisma.surgeryRequest.create({
       data: {
-        tenantId,
+        hospitalId,
         patientId: data.patientId,
         surgeonId: data.surgeonId,
         anesthesiologistId: data.anesthesiologistId,
-        surgeryType: data.surgeryType,
+        procedureType: data.procedureType,
+        requiredRoomType: (data.requiredRoomType as any) || undefined,
+        complexity: data.complexity || 1,
         priority: (data.priority as any) || 'ELECTIVE',
         estimatedDurationMinutes: data.estimatedDurationMinutes,
-        requiredEquipment: data.requiredEquipment || [],
         notes: data.notes || '',
       },
       include: { patient: true, surgeon: true, operatingRoom: true },
     });
   }
 
-  async findAll(tenantId: string, filters?: {
+  async findAll(hospitalId: string, filters?: {
     status?: string;
     priority?: string;
     surgeonId?: string;
@@ -42,47 +44,47 @@ export class SurgeryManagementService {
     const page = filters?.page || 1;
     const pageSize = filters?.pageSize || 20;
 
-    const where: any = { tenantId };
+    const where: any = { hospitalId };
     if (filters?.status) where.status = filters.status;
     if (filters?.priority) where.priority = filters.priority;
     if (filters?.surgeonId) where.surgeonId = filters.surgeonId;
 
     const [items, total] = await Promise.all([
-      this.prisma.surgery.findMany({
+      this.prisma.surgeryRequest.findMany({
         where,
         include: { patient: true, surgeon: true, operatingRoom: true },
         skip: (page - 1) * pageSize,
         take: pageSize,
-        orderBy: { scheduledStart: 'asc' },
+        orderBy: { startTime: 'asc' },
       }),
-      this.prisma.surgery.count({ where }),
+      this.prisma.surgeryRequest.count({ where }),
     ]);
 
     return { items, total, page, pageSize, totalPages: Math.ceil(total / pageSize) };
   }
 
-  async findById(tenantId: string, id: string) {
-    const surgery = await this.prisma.surgery.findFirst({
-      where: { id, tenantId },
-      include: { patient: true, surgeon: true, anesthesiologist: true, operatingRoom: true },
+  async findById(hospitalId: string, id: string) {
+    const surgery = await this.prisma.surgeryRequest.findFirst({
+      where: { id, hospitalId },
+      include: { patient: true, surgeon: true, anesthesiologist: true, operatingRoom: true, equipmentRequirements: { include: { equipment: true } } },
     });
-    if (!surgery) throw new NotFoundException('Surgery not found');
+    if (!surgery) throw new NotFoundException('Surgery request not found');
     return surgery;
   }
 
-  async updateStatus(tenantId: string, id: string, status: string) {
-    await this.findById(tenantId, id);
-    return this.prisma.surgery.update({
+  async updateStatus(hospitalId: string, id: string, status: string) {
+    await this.findById(hospitalId, id);
+    return this.prisma.surgeryRequest.update({
       where: { id },
       data: { status: status as any },
     });
   }
 
-  async cancel(tenantId: string, id: string, reason: string) {
-    await this.findById(tenantId, id);
-    return this.prisma.surgery.update({
+  async cancel(hospitalId: string, id: string, reason: string) {
+    await this.findById(hospitalId, id);
+    return this.prisma.surgeryRequest.update({
       where: { id },
-      data: { status: 'CANCELLED', notes: reason },
+      data: { status: 'CANCELLED', cancellationReason: reason },
     });
   }
 }

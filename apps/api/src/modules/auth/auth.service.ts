@@ -18,11 +18,11 @@ export class AuthService {
     return user;
   }
 
-  async login(user: { id: string; email: string; tenantId: string; role: string }) {
+  async login(user: { id: string; email: string; hospitalId: string; role: string }) {
     const payload = {
       sub: user.id,
       email: user.email,
-      tenantId: user.tenantId,
+      hospitalId: user.hospitalId,
       role: user.role,
     };
 
@@ -33,7 +33,7 @@ export class AuthService {
         id: user.id,
         email: user.email,
         role: user.role,
-        tenantId: user.tenantId,
+        hospitalId: user.hospitalId,
       },
     };
   }

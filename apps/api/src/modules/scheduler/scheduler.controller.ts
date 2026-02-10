@@ -10,16 +10,16 @@ export class SchedulerController {
 
   @Post('schedule/:surgeryId')
   async scheduleSurgery(@Request() req: any, @Param('surgeryId') surgeryId: string) {
-    return this.schedulerService.scheduleSurgery(req.tenantId, surgeryId);
+    return this.schedulerService.scheduleSurgery(req.hospitalId, surgeryId);
   }
 
   @Get('daily/:date')
   async getDailySchedule(@Request() req: any, @Param('date') date: string) {
-    return this.schedulerService.getDailySchedule(req.tenantId, date);
+    return this.schedulerService.getDailySchedule(req.hospitalId, date);
   }
 
   @Post('auto-schedule')
   async autoSchedule(@Request() req: any) {
-    return this.schedulerService.autoSchedule(req.tenantId);
+    return this.schedulerService.autoSchedule(req.hospitalId);
   }
 }
